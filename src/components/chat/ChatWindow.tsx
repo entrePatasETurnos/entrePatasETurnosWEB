@@ -21,6 +21,8 @@ type Props = {
   /** Returns false when the message could not be sent (the text then stays in the box). */
   onSend(text: string): boolean;
   onRetry(id: string): void;
+  /** Stops the answer being written. */
+  onStop(): void;
   onMinimize(): void;
   onReconnect(): void;
   inputRef: Ref<HTMLTextAreaElement>;
@@ -75,7 +77,7 @@ function ConnectionLine({ state, onReconnect }: { state: ChatState; onReconnect(
   }
 }
 
-export function ChatWindow({ state, role, onSend, onRetry, onMinimize, onReconnect, inputRef }: Props) {
+export function ChatWindow({ state, role, onSend, onRetry, onStop, onMinimize, onReconnect, inputRef }: Props) {
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLOListElement>(null);
   // Whether the person is reading the newest messages, and how many there were when they scrolled
@@ -96,7 +98,7 @@ export function ChatWindow({ state, role, onSend, onRetry, onMinimize, onReconne
   useLayoutEffect(() => {
     const log = logRef.current;
     if (log && atBottom) log.scrollTop = log.scrollHeight;
-  }, [state.messages, pending, atBottom]);
+  }, [state.messages, state.draft, pending, atBottom]);
 
   function onScroll() {
     const log = logRef.current;
@@ -177,6 +179,21 @@ export function ChatWindow({ state, role, onSend, onRetry, onMinimize, onReconne
             </li>
           );
         })}
+        {pending && state.draft?.text && (
+          // Hidden from screen readers, which would read every fragment: they get the finished
+          // message, and "typing" below meanwhile. Plain text, so no half-written links.
+          <li className={`${styles.message} ${styles.theirs}`} aria-hidden="true">
+            <span className={styles.messageAvatar}>
+              <NerinhoAvatar size={28} decorative />
+            </span>
+            <div className={styles.bubble}>
+              <span className={styles.meta}>
+                <span className={styles.author}>{NERINHO.name}</span>
+              </span>
+              <p className={styles.text}>{state.draft.text}</p>
+            </div>
+          </li>
+        )}
       </ol>
 
       {newBelow && (
@@ -192,7 +209,10 @@ export function ChatWindow({ state, role, onSend, onRetry, onMinimize, onReconne
             <span>🐾</span>
             <span>🐾</span>
           </span>
-          {COPY.typing}
+          {state.draft?.activity ?? COPY.typing}
+          <button type="button" className={styles.linkButton} onClick={onStop} aria-label={COPY.stopLabel}>
+            {COPY.stop}
+          </button>
         </p>
       )}
 

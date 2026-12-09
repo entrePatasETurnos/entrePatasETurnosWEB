@@ -44,6 +44,8 @@ export const COPY = {
   tooLong: (excess: number) => `Mensagem grande demais: tire ${excess} ${excess === 1 ? "caractere" : "caracteres"}.`,
   remaining: (left: number) => `Faltam ${left} ${left === 1 ? "caractere" : "caracteres"}.`,
   typing: "Nerinho está digitando…",
+  stop: "Parar",
+  stopLabel: "Parar resposta",
   retry: "Tentar de novo",
   minimize: "Minimizar chat",
   openBadge: (unread: number) =>

@@ -22,6 +22,11 @@ export type HistoryItem = { role: "user" | "assistant"; text: string };
 
 export type AskFrame = { type: "ask"; id: string; message: string; history: HistoryItem[] };
 
+/** Stops the answer being written; what already arrived becomes the answer. */
+export type StopFrame = { type: "stop"; id: string };
+
+export type ClientFrame = AskFrame | StopFrame;
+
 export type ErrorCode =
   | "invalid"
   | "busy_local"
@@ -31,11 +36,15 @@ export type ErrorCode =
   | "timeout"
   | "internal";
 
-export type Finish = "complete" | "limit";
+export type Finish = "complete" | "limit" | "cancelled";
 
 export type ServerFrame =
   | { type: "ready" }
   | { type: "typing"; id: string }
+  /** What the assistant is doing meanwhile, in words for the person ("Consultando…"). */
+  | { type: "activity"; id: string; label: string }
+  /** A piece of the answer, as it is written. The `reply` that follows carries the whole text. */
+  | { type: "delta"; id: string; text: string }
   | { type: "reply"; id: string; text: string; finish: Finish }
   | { type: "error"; id?: string; code: ErrorCode; retryAfter?: number }
   | { type: "reauth"; id?: string };
@@ -77,12 +86,15 @@ function tryJson(raw: string): unknown {
 /** Validates a frame sent by the browser. On failure, returns the id when one could be read. */
 export function parseClientFrame(
   raw: string,
-): { ok: true; frame: AskFrame } | { ok: false; id?: string } {
+): { ok: true; frame: ClientFrame } | { ok: false; id?: string } {
   const data = tryJson(raw);
   if (!isObject(data)) return { ok: false };
   const id = isValidId(data.id) ? data.id : undefined;
   const fail = id ? { ok: false as const, id } : { ok: false as const };
 
+  if (data.type === "stop" && id) {
+    return hasOnlyKeys(data, ["type", "id"]) ? { ok: true, frame: { type: "stop", id } } : fail;
+  }
   if (data.type !== "ask" || !id) return fail;
   if (!hasOnlyKeys(data, ["type", "id", "message", "history"])) return fail;
   if (typeof data.message !== "string") return fail;
@@ -111,13 +123,21 @@ export function parseServerFrame(raw: string): ServerFrame | null {
       return { type: "ready" };
     case "typing":
       return isValidId(data.id) ? { type: "typing", id: data.id } : null;
+    case "activity":
+      return isValidId(data.id) && typeof data.label === "string"
+        ? { type: "activity", id: data.id, label: data.label }
+        : null;
+    case "delta":
+      return isValidId(data.id) && typeof data.text === "string"
+        ? { type: "delta", id: data.id, text: data.text }
+        : null;
     case "reply":
       if (!isValidId(data.id) || typeof data.text !== "string") return null;
       return {
         type: "reply",
         id: data.id,
         text: data.text,
-        finish: data.finish === "limit" ? "limit" : "complete",
+        finish: data.finish === "limit" || data.finish === "cancelled" ? data.finish : "complete",
       };
     case "error": {
       if (!ERROR_CODES.includes(data.code as ErrorCode)) return null;

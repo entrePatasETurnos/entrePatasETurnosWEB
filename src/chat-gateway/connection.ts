@@ -1,6 +1,6 @@
 import type { WebSocket } from "ws";
 import { CLOSE, parseClientFrame, type ServerFrame } from "@/lib/chat/protocol";
-import { askAgent } from "./agent";
+import { askAgent, STOP } from "./agent";
 import { createRateLimiter } from "./limits";
 
 /** One browser's conversation with the agent, relayed (contracts/chat-ws.md). */
@@ -10,11 +10,12 @@ export type ConnectionContext = {
   token: string;
   /** From the token's `exp`, in ms; a hint only. */
   tokenExp: number | null;
+  /** The page's origin, presented to the agent, which checks it too. */
+  origin: string;
 };
 
 export type ConnectionDeps = {
   agentChatUrl: string;
-  fetch: typeof fetch;
   now: () => number;
   log: (entry: Record<string, unknown>) => void;
   agentTimeoutMs?: number;
@@ -55,6 +56,11 @@ export function handleConnection(ws: WebSocket, ctx: ConnectionContext, deps: Co
       send(parsed.id ? { type: "error", id: parsed.id, code: "invalid" } : { type: "error", code: "invalid" });
       return;
     }
+    if (parsed.frame.type === "stop") {
+      // Unknown or already answered: nothing to stop.
+      if (inFlight?.id === parsed.frame.id) inFlight.abort.abort(STOP);
+      return;
+    }
     const { id, message, history } = parsed.frame;
 
     if (inFlight) {
@@ -79,21 +85,31 @@ export function handleConnection(ws: WebSocket, ctx: ConnectionContext, deps: Co
     const result = await askAgent({
       url: deps.agentChatUrl,
       token: ctx.token,
+      origin: ctx.origin,
+      id,
       message,
       history,
       signal: abort.signal,
-      fetchImpl: deps.fetch,
+      onDelta: (text) => send({ type: "delta", id, text }),
+      onActivity: (label) => send({ type: "activity", id, label }),
       timeoutMs: deps.agentTimeoutMs,
     });
 
-    const closedMeanwhile = abort.signal.aborted;
+    const closedMeanwhile = abort.signal.aborted && abort.signal.reason !== STOP;
     if (inFlight?.id === id) inFlight = null;
 
     deps.log({
       event: "ask",
-      outcome: closedMeanwhile ? "client_gone" : result.kind === "error" ? result.code : result.kind,
+      outcome: closedMeanwhile
+        ? "client_gone"
+        : result.kind === "error"
+          ? result.code
+          : result.kind === "reply" && result.finish === "cancelled"
+            ? "stopped"
+            : result.kind,
       ms: deps.now() - started,
       ...(result.correlationId ? { correlation_id: result.correlationId } : {}),
+      ...(result.detail ? { detail: result.detail } : {}),
     });
     if (closedMeanwhile) return;
 

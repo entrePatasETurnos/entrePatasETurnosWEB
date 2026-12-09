@@ -3,40 +3,55 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CLOSE } from "@/lib/chat/protocol";
 import type { GatewayDeps } from "@/chat-gateway/main";
 import {
-  AGENT,
+  answer,
   connect,
   defaultHandler,
-  json,
   open,
+  ORIGIN,
+  startAgent,
   startGateway,
   tokenWithExp,
-  type FetchHandler,
+  type AgentScript,
+  type AgentTurn,
 } from "./chat-gateway-harness";
 
-let stop: (() => Promise<void>) | undefined;
+let stops: Array<() => Promise<void>> = [];
 afterEach(async () => {
-  await stop?.();
-  stop = undefined;
+  for (const stop of stops.reverse()) await stop();
+  stops = [];
 });
 
-async function gateway(agent?: FetchHandler, overrides: Partial<GatewayDeps> = {}) {
-  const started = await startGateway(defaultHandler(agent), overrides);
-  stop = started.close;
-  return started;
+async function gateway(script?: AgentScript, overrides: Partial<GatewayDeps> = {}) {
+  const agent = await startAgent(script);
+  stops.push(agent.close);
+  const started = await startGateway(defaultHandler(), overrides, agent.url);
+  stops.push(started.close);
+  return { ...started, agent };
 }
 
 const ask = (id: string, message = "Quais serviços?", history: unknown[] = []) => ({ type: "ask", id, message, history });
 
-function agentCalls(fetchMock: Awaited<ReturnType<typeof gateway>>["fetchMock"]) {
-  return fetchMock.mock.calls.filter(([url]) => url === AGENT);
+/** A script that keeps the question open and hands it to the test. */
+function held() {
+  let resolve!: (turn: AgentTurn) => void;
+  const turn = new Promise<AgentTurn>((r) => (resolve = r));
+  return { script: { onChat: (t: AgentTurn) => resolve(t) }, turn };
 }
 
 describe("asking the agent", () => {
-  it("sends typing, then the agent's reply, calling the agent exactly as its contract says", async () => {
-    const { url, fetchMock } = await gateway(() =>
-      json(200, { reply: { role: "assistant", text: "Hotel, banho e adestramento!" }, finish: "limit" }, {
-        "X-Correlation-Id": "c1",
-      }),
+  it("relays the answer as it is written, speaking to the agent exactly as its contract says", async () => {
+    const logs: Record<string, unknown>[] = [];
+    const { url, agent } = await gateway(
+      {
+        onChat: ({ id, send }) => {
+          send({ type: "ack", id, correlation_id: "c1" });
+          send({ type: "activity", id, kind: "info", label: "Consultando informações…" });
+          send({ type: "delta", id, text: "Hotel, " });
+          send({ type: "delta", id, text: "banho!" });
+          send({ type: "done", id, correlation_id: "c1", finish: "limit" });
+        },
+      },
+      { log: (entry) => logs.push(entry) },
     );
     const client = await open(url, { cookie: "ept_at=tok-9" });
     const history = [
@@ -46,66 +61,89 @@ describe("asking the agent", () => {
     client.send(ask("q1", "  Quais serviços?  ", history));
 
     expect(await client.next()).toEqual({ type: "typing", id: "q1" });
-    expect(await client.next()).toEqual({ type: "reply", id: "q1", text: "Hotel, banho e adestramento!", finish: "limit" });
+    expect(await client.next()).toEqual({ type: "activity", id: "q1", label: "Consultando informações…" });
+    expect(await client.next()).toEqual({ type: "delta", id: "q1", text: "Hotel, " });
+    expect(await client.next()).toEqual({ type: "delta", id: "q1", text: "banho!" });
+    expect(await client.next()).toEqual({ type: "reply", id: "q1", text: "Hotel, banho!", finish: "limit" });
 
-    const calls = agentCalls(fetchMock);
-    expect(calls).toHaveLength(1);
-    const init = calls[0][1]!;
-    expect(init.method).toBe("POST");
-    const headers = new Headers(init.headers);
-    expect(headers.get("authorization")).toBe("Bearer tok-9");
-    expect(headers.get("accept")).toBe("application/json");
-    expect(headers.get("content-type")).toBe("application/json");
-    expect(JSON.parse(String(init.body))).toEqual({ message: "Quais serviços?", history });
+    expect(agent.seen).toEqual([
+      {
+        path: "/api/chat",
+        origin: ORIGIN,
+        frames: [
+          { type: "auth", token: "tok-9" },
+          { type: "chat", id: "q1", message: "Quais serviços?", history },
+        ],
+      },
+    ]);
+    expect(logs).toContainEqual(expect.objectContaining({ event: "ask", outcome: "reply", correlation_id: "c1" }));
+    expect(JSON.stringify(logs)).not.toMatch(/tok-9|Hotel|serviços/);
     client.ws.close();
   });
 
   it("refuses a second ask while one is pending, without calling the agent again (FR-008)", async () => {
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    const { url, fetchMock } = await gateway(async () => {
-      await gate;
-      return json(200, { reply: { text: "ok" }, finish: "complete" });
-    });
+    const { script, turn } = held();
+    const { url, agent } = await gateway(script);
     const client = await open(url);
     client.send(ask("q1"));
     expect(await client.next()).toEqual({ type: "typing", id: "q1" });
     client.send(ask("q2"));
     expect(await client.next()).toEqual({ type: "error", id: "q2", code: "busy_local" });
-    release();
+    answer(await turn);
+    expect(await client.next()).toMatchObject({ type: "delta", id: "q1" });
     expect(await client.next()).toMatchObject({ type: "reply", id: "q1" });
-    expect(agentCalls(fetchMock)).toHaveLength(1);
+    expect(agent.seen).toHaveLength(1);
     client.ws.close();
   });
 
   it("answers invalid frames with error invalid", async () => {
-    const { url, fetchMock } = await gateway();
+    const { url, agent } = await gateway();
     const client = await open(url);
     client.send("not json");
     expect(await client.next()).toEqual({ type: "error", code: "invalid" });
     client.send(ask("q1", ""));
     expect(await client.next()).toEqual({ type: "error", id: "q1", code: "invalid" });
-    expect(agentCalls(fetchMock)).toHaveLength(0);
+    expect(agent.seen).toHaveLength(0);
     client.ws.close();
   });
 
-  it.each([
-    ["400", () => json(400, { error: { code: "invalid_request" } }), { code: "invalid" }],
-    ["503 busy", () => json(503, { error: { code: "busy" } }, { "Retry-After": "5" }), { code: "busy", retryAfter: 5 }],
-    ["503 unavailable", () => json(503, { error: { code: "unavailable" } }, { "Retry-After": "30" }), { code: "unavailable", retryAfter: 30 }],
-    ["503 timeout", () => json(503, { error: { code: "timeout" } }), { code: "timeout" }],
-    ["503 unknown", () => json(503, {}), { code: "unavailable" }],
-    ["500", () => json(500, { error: { code: "internal" } }), { code: "internal" }],
-    ["200 without text", () => json(200, { finish: "complete" }), { code: "internal" }],
+  const failing = (code: string, extra: object = {}): AgentScript => ({
+    onChat: ({ id, send }) => send({ type: "error", id, error: { code, message: "x" }, ...extra }),
+  });
+
+  it.each<[string, AgentScript, object]>([
+    ["error invalid_request", failing("invalid_request"), { code: "invalid" }],
+    ["error busy", failing("busy", { retry_after: 5 }), { code: "busy", retryAfter: 5 }],
+    ["error rate_limited", failing("rate_limited", { retry_after: 9 }), { code: "rate_limited", retryAfter: 9 }],
+    ["error unavailable", failing("unavailable", { retry_after: 30 }), { code: "unavailable", retryAfter: 30 }],
+    ["error timeout", failing("timeout"), { code: "timeout" }],
+    ["error internal", failing("internal"), { code: "internal" }],
+    ["error of a new kind", failing("weird"), { code: "internal" }],
     [
-      "a network failure",
-      () => {
-        throw new TypeError("fetch failed");
+      "over capacity",
+      {
+        onAuth: (send, close) => {
+          send({ type: "error", error: { code: "busy", message: "x" }, retry_after: 5 });
+          close(1013);
+        },
       },
+      { code: "busy", retryAfter: 5 },
+    ],
+    ["restarting (1012)", { onAuth: (_send, close) => close(1012) }, { code: "unavailable" }],
+    ["frame too large (1009)", { onChat: ({ close }) => close(1009) }, { code: "invalid" }],
+    ["refused upgrade", { refuse: 403 }, { code: "unavailable" }],
+    [
+      "an empty answer",
+      { onChat: ({ id, send }) => send({ type: "done", id, correlation_id: "c", finish: "complete" }) },
+      { code: "internal" },
+    ],
+    [
+      "an answer the agent cancelled itself",
+      { onChat: ({ id, send }) => send({ type: "done", id, correlation_id: "c", finish: "cancelled" }) },
       { code: "unavailable" },
     ],
-  ])("maps agent %s to an error frame", async (_name, agent, expected) => {
-    const { url } = await gateway(agent as FetchHandler);
+  ])("maps agent %s to an error frame", async (_name, script, expected) => {
+    const { url } = await gateway(script);
     const client = await open(url);
     client.send(ask("q1"));
     await client.next(); // typing
@@ -113,12 +151,29 @@ describe("asking the agent", () => {
     client.ws.close();
   });
 
+  it("maps an unreachable agent to unavailable", async () => {
+    const started = await startGateway(defaultHandler());
+    stops.push(started.close);
+    const client = await open(started.url);
+    client.send(ask("q1"));
+    await client.next();
+    expect(await client.next()).toEqual({ type: "error", id: "q1", code: "unavailable" });
+    client.ws.close();
+  });
+
+  it("logs why the agent refused the connection", async () => {
+    const logs: Record<string, unknown>[] = [];
+    const { url } = await gateway({ refuse: 403 }, { log: (entry) => logs.push(entry) });
+    const client = await open(url);
+    client.send(ask("q1"));
+    await client.next();
+    await client.next();
+    expect(logs).toContainEqual(expect.objectContaining({ outcome: "unavailable", detail: "http_403" }));
+    client.ws.close();
+  });
+
   it("maps an agent that does not answer in time to timeout", async () => {
-    const { url } = await gateway(
-      (_url, init) =>
-        new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
-      { agentTimeoutMs: 50 },
-    );
+    const { url } = await gateway(held().script, { agentTimeoutMs: 50 });
     const client = await open(url);
     client.send(ask("q1"));
     await client.next();
@@ -126,38 +181,95 @@ describe("asking the agent", () => {
     client.ws.close();
   });
 
-  it("aborts the agent call when the browser goes away", async () => {
-    let signal: AbortSignal | undefined;
-    let started!: () => void;
-    const calling = new Promise<void>((resolve) => (started = resolve));
-    const { url } = await gateway((_url, init) => {
-      signal = init?.signal ?? undefined;
-      started();
-      return new Promise((_resolve, reject) => signal?.addEventListener("abort", () => reject(signal?.reason)));
+  it("closes the agent's connection when the browser goes away", async () => {
+    const { script, turn } = held();
+    const { url } = await gateway(script);
+    const client = await open(url);
+    client.send(ask("q1"));
+    const { closed } = await turn;
+    client.ws.close();
+    await closed;
+  });
+});
+
+describe("stopping an answer", () => {
+  it("keeps what was written, makes the agent stop, and takes the next ask", async () => {
+    const first = held();
+    let asks = 0;
+    const { url } = await gateway({
+      onChat: (turn) => (asks++ === 0 ? first.script.onChat(turn) : answer(turn)),
     });
     const client = await open(url);
     client.send(ask("q1"));
-    await calling;
-    expect(signal?.aborted).toBe(false);
+    const turn = await first.turn;
+    turn.send({ type: "delta", id: "q1", text: "Era uma vez" });
+    expect(await client.next()).toEqual({ type: "typing", id: "q1" });
+    expect(await client.next()).toEqual({ type: "delta", id: "q1", text: "Era uma vez" });
+
+    client.send({ type: "stop", id: "q1" });
+    expect(await client.next()).toEqual({ type: "reply", id: "q1", text: "Era uma vez", finish: "cancelled" });
+    await turn.closed;
+
+    client.send(ask("q2"));
+    expect(await client.next()).toEqual({ type: "typing", id: "q2" });
+    expect(await client.next()).toMatchObject({ type: "delta", id: "q2" });
+    expect(await client.next()).toMatchObject({ type: "reply", id: "q2", finish: "complete" });
     client.ws.close();
-    await client.closed;
-    await expect.poll(() => signal?.aborted).toBe(true);
+  });
+
+  it("works while still connecting to the agent", async () => {
+    const { url } = await gateway({ onAuth: () => undefined });
+    const client = await open(url);
+    client.send(ask("q1"));
+    client.send({ type: "stop", id: "q1" });
+    expect(await client.next()).toEqual({ type: "typing", id: "q1" });
+    expect(await client.next()).toEqual({ type: "reply", id: "q1", text: "", finish: "cancelled" });
+    client.ws.close();
+  });
+
+  it("ignores a stop for anything else", async () => {
+    const { script, turn } = held();
+    const { url } = await gateway(script);
+    const client = await open(url);
+    client.send(ask("q1"));
+    await turn;
+    client.send({ type: "stop", id: "other" });
+    answer(await turn);
+    expect(await client.next()).toMatchObject({ type: "typing" });
+    expect(await client.next()).toMatchObject({ type: "delta" });
+    expect(await client.next()).toMatchObject({ type: "reply", finish: "complete" });
+    client.ws.close();
   });
 });
 
 describe("token renewal (research R3)", () => {
   it("asks the browser to renew when the token is about to expire, without calling the agent", async () => {
-    const { url, fetchMock } = await gateway();
+    const { url, agent } = await gateway();
     const soon = Math.floor(Date.now() / 1000) + 5;
     const client = await open(url, { cookie: `ept_at=${tokenWithExp(soon)}` });
     client.send(ask("q1"));
     expect(await client.next()).toEqual({ type: "reauth", id: "q1" });
     expect((await client.closed).code).toBe(CLOSE.REAUTH);
-    expect(agentCalls(fetchMock)).toHaveLength(0);
+    expect(agent.seen).toHaveLength(0);
   });
 
-  it("asks the browser to renew when the agent answers 401", async () => {
-    const { url } = await gateway(() => json(401, { error: { code: "unauthorized" } }));
+  it.each<[string, AgentScript]>([
+    [
+      "refuses the token",
+      {
+        onAuth: (send, close) => {
+          send({ type: "error", error: { code: "unauthorized", message: "x" } });
+          close(4401);
+        },
+      },
+    ],
+    ["closes 4401", { onAuth: (_send, close) => close(4401) }],
+    [
+      "says the token expired",
+      { onChat: ({ id, send }) => send({ type: "error", id, error: { code: "token_expired", message: "x" } }) },
+    ],
+  ])("asks the browser to renew when the agent %s", async (_name, script) => {
+    const { url } = await gateway(script);
     const later = Math.floor(Date.now() / 1000) + 600;
     const client = await open(url, { cookie: `ept_at=${tokenWithExp(later)}` });
     client.send(ask("q1"));
@@ -174,6 +286,7 @@ describe("abuse limits (research R8)", () => {
     for (let i = 0; i < 10; i++) {
       client.send(ask(`q${i}`));
       expect(await client.next()).toMatchObject({ type: "typing" });
+      expect(await client.next()).toMatchObject({ type: "delta" });
       expect(await client.next()).toMatchObject({ type: "reply" });
     }
     client.send(ask("q10"));

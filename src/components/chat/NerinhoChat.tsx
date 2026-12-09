@@ -66,14 +66,16 @@ export function NerinhoChat({
     restoredRef.current = true;
   }, [storageKey, firstName]);
 
+  // Not on every state change: an answer being written arrives in many small pieces.
+  const { messages, open: isOpen, unread } = state;
   useEffect(() => {
     if (!restoredRef.current) return;
     try {
-      storage()?.setItem(storageKey, serialize(state));
+      storage()?.setItem(storageKey, serialize({ messages, open: isOpen, unread }));
     } catch {
       // full or blocked storage: keep going in memory
     }
-  }, [state, storageKey]);
+  }, [messages, isOpen, unread, storageKey]);
 
   const sendAsk = useRef<(id: string, text: string) => void>(() => undefined);
 
@@ -97,6 +99,9 @@ export function NerinhoChat({
         resendRef.current = frame.id ?? stateRef.current.pendingId;
         break;
       case "typing":
+      case "activity":
+      case "delta":
+        dispatch(frame);
         break;
     }
   }, []);
@@ -161,6 +166,12 @@ export function NerinhoChat({
     sendAsk.current(id, message.text);
   }
 
+  function onStop() {
+    const id = stateRef.current.pendingId;
+    if (id) socket.send({ type: "stop", id });
+    inputRef.current?.focus();
+  }
+
   function open() {
     focusOnToggleRef.current = true;
     dispatch({ type: "open" });
@@ -187,6 +198,7 @@ export function NerinhoChat({
             role={role}
             onSend={onSend}
             onRetry={onRetry}
+            onStop={onStop}
             onMinimize={minimize}
             onReconnect={socket.reconnect}
             inputRef={inputRef}

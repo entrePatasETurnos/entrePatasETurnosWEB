@@ -72,7 +72,8 @@ export function createGateway(config: GatewayConfig, overrides: Partial<GatewayD
   async function onUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const path = (req.url ?? "/").split("?")[0];
     if (path !== CHAT_PATH) return reject(socket, 404);
-    if (!isAllowedOrigin(req.headers.origin, config.allowedOrigins)) return reject(socket, 403);
+    const origin = req.headers.origin;
+    if (!origin || !isAllowedOrigin(origin, config.allowedOrigins)) return reject(socket, 403);
 
     const token = readAccessToken(req.headers.cookie);
     if (!token) return reject(socket, 401);
@@ -94,10 +95,9 @@ export function createGateway(config: GatewayConfig, overrides: Partial<GatewayD
       ws.on("close", () => connections.release(key));
       handleConnection(
         ws,
-        { token, tokenExp: tokenExpiry(token) },
+        { token, tokenExp: tokenExpiry(token), origin },
         {
           agentChatUrl: config.agentChatUrl,
-          fetch: deps.fetch,
           now: deps.now,
           log: deps.log,
           agentTimeoutMs: deps.agentTimeoutMs,

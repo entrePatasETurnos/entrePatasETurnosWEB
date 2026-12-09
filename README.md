@@ -28,7 +28,7 @@ Every page of `/app` and `/admin` has a chat with **Nerinho**, a dog officer, in
 corner. It can be minimized and opened, keeps the conversation while you move between pages and
 reloads (per tab, until you sign out), and never appears to signed-out visitors. The answers come
 from [`entrePatasETurnosAgent`](https://github.com/entrePatasETurnos/entrePatasETurnosAgent)
-(`POST /api/chat`), asked as the signed-in person.
+(a WebSocket on its `/api/chat`), asked as the signed-in person, and appear as they are written.
 
 Next.js cannot hold WebSockets open, so the socket lives in a small separate process,
 `src/chat-gateway/`, bundled into `chat-gateway.mjs` and shipped in the same image. It accepts only
@@ -41,8 +41,9 @@ shows the token to the browser. Contracts and the deployment changes it needs ar
 1. Start the API (in the API repo): `./db.sh && ./mvnw quarkus:dev`. It listens on `http://localhost:8080`.
 2. Here: `cp .env.example .env.local` and fill in the variables (see the comments in the file).
 3. `npm install`, then `npm run dev`, and open <http://localhost:3000>.
-4. For Nerinho's chat: start the agent (in the agent repo: `make run`, on `http://localhost:8000`),
-   then run `npm run dev:chat` in a second terminal. Without it the site works; the chat says it lost
+4. For Nerinho's chat: start the agent (in the agent repo: `make run`, on `http://localhost:8000`,
+   with `AGENT_WS_ALLOWED_ORIGINS=http://localhost:3000` in its environment), then run
+   `npm run dev:chat` in a second terminal. Without it the site works; the chat says it lost
    contact with the central.
 
 **One-time Google setup:** in Google Cloud Console, open the OAuth client whose id the API uses and add

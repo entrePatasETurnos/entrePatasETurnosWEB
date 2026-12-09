@@ -1,8 +1,8 @@
 # Contract: Nerinho chat WebSocket (`/chat/ws`)
 
 **Producer**: the chat gateway (`src/chat-gateway/`, `chat-gateway.mjs`). **Consumer**: `NerinhoChat` in the
-browser. **Upstream**: entrePatasETurnosAgent `POST /api/chat` (its contract
-`specs/003-api-chat-endpoint/contracts/chat-api.md`), and entrePatasETurnosAPI `GET /v1/users/me`.
+browser. **Upstream**: entrePatasETurnosAgent WebSocket `/api/chat`, agent `0.4.0`+ (its contract
+`specs/004-websocket-chat/contracts/chat-websocket.md`; before 2026-12-09 it was `POST /api/chat`), and entrePatasETurnosAPI `GET /v1/users/me`.
 
 ## Connection
 
@@ -44,6 +44,12 @@ On acceptance the gateway sends `{"type":"ready"}`.
 | `history` | array ≤ 50, oldest first; items `{role: "user"|"assistant", text: 1–4000 chars}`; no other fields |
 | other fields | refused |
 
+### `stop`
+
+`{ "type": "stop", "id": "c8a1…" }` stops the pending ask with that id; any other id is ignored. The gateway closes the
+agent's connection, which cancels its work, and answers `reply` with what was written so far and `finish: "cancelled"`
+(`text` is empty when nothing was).
+
 Any frame that is not valid JSON or not a known `type` → `error invalid` (no `id` if none could be read).
 
 ## Gateway → client
@@ -52,21 +58,29 @@ Any frame that is not valid JSON or not a known `type` → `error invalid` (no `
 |---|---|---|
 | `ready` | — | after acceptance |
 | `typing` | `id` | the ask was accepted and sent to the agent |
-| `reply` | `id`, `text`, `finish` (`complete`\|`limit`) | agent `200` |
+| `activity` | `id`, `label` | agent `activity`: what it is doing, in pt-BR |
+| `delta` | `id`, `text` | agent `delta`: a piece of the answer |
+| `reply` | `id`, `text`, `finish` (`complete`\|`limit`\|`cancelled`) | agent `done`, or a `stop`; `text` is the whole answer |
 | `error` | `id?`, `code`, `retryAfter?` (seconds) | see codes |
-| `reauth` | `id?` (the ask that triggered it) | token near expiry or agent `401`; followed by close `4001` |
+| `reauth` | `id?` (the ask that triggered it) | token near expiry, or agent `unauthorized`, `token_expired` or close `4401`; followed by close `4001` |
 
 ### Error codes
 
 | `code` | Cause | Client behaviour |
 |---|---|---|
-| `invalid` | bad frame / agent `400` | mark message failed, offer retry |
+| `invalid` | bad frame / agent `invalid_request` or close `1009` | mark message failed, offer retry |
 | `busy_local` | another ask still pending | should not happen (UI blocks); ignore |
-| `rate_limited` | > 10 asks/min on this connection | failed + retry, `retryAfter` |
-| `busy` | agent `503 busy` | "Nerinho saiu em patrulha…", retry, `retryAfter` |
-| `unavailable` | agent `503 unavailable`, agent 5xx, network error | same |
-| `timeout` | agent `503 timeout` or no answer in 125 s | same |
-| `internal` | unexpected gateway error | same |
+| `rate_limited` | > 10 asks/min on this connection / agent `rate_limited` | failed + retry, `retryAfter` |
+| `busy` | agent `busy` | "Nerinho saiu em patrulha…", retry, `retryAfter` |
+| `unavailable` | agent `unavailable`, refused upgrade, network error, closed without an answer | same |
+| `timeout` | agent `timeout` or no answer in 125 s | same |
+| `internal` | agent `internal`, an empty answer | same |
+
+## Agent connection
+
+One per ask: `auth` (the token, never in the URL), `chat` with the ask's `id`, then closed with `1000`. So idle chat
+windows hold none of the agent's connection slots. The gateway presents the page's own `Origin`, so every origin in
+`CHAT_ALLOWED_ORIGINS` must also be in the agent's `AGENT_WS_ALLOWED_ORIGINS`.
 
 ## Close codes
 
@@ -84,7 +98,7 @@ Gateway pings every 25 s; two missed pongs → terminate. Browsers answer pings 
 
 ## Logging
 
-Per ask: correlation id (agent's `X-Correlation-Id` when present), outcome code, duration. Never: message text,
+Per ask: the agent's correlation id, outcome code, duration, and why the connection failed (`detail`: `http_403`, `close_1012`…). Never: message text,
 history, reply text, tokens, cookies.
 
 ## `POST /api/chat/session` (Next.js route handler)
@@ -108,7 +122,7 @@ nothing except the proxy's normal cookie renewal.
 | `CHAT_PORT` | `3001` | listen port |
 | `CHAT_HOST` | `0.0.0.0` | |
 | `API_BASE_URL` | `http://eptu-api` | same as the site |
-| `AGENT_CHAT_URL` | `http://eptu-agent/api/chat` | or the public `https://api.entrepataseturnos.com/api/chat` |
+| `AGENT_CHAT_URL` | `http://eptu-agent/api/chat` | `http`/`https` or `ws`/`wss`. Not the public URL in production: its per-address limits would apply to all users together |
 | `CHAT_ALLOWED_ORIGINS` | `https://www.entrepataseturnos.com` | dev: `http://localhost:3000` |
 
 Plain HTTP: `GET /healthz` → `200 {"status":"ok"}` (for probes); any other plain request → `404`.

@@ -25,7 +25,7 @@ describe("parseClientFrame", () => {
 
   it("treats a missing history as empty", () => {
     const result = parseClientFrame(JSON.stringify({ type: "ask", id: "a", message: "Oi" }));
-    expect(result.ok && result.frame.history).toEqual([]);
+    expect(result).toMatchObject({ ok: true, frame: { history: [] } });
   });
 
   it.each([
@@ -56,6 +56,12 @@ describe("parseClientFrame", () => {
     expect(parseClientFrame(raw)).toEqual({ ok: false });
   });
 
+  it("accepts a stop, and nothing more in it", () => {
+    expect(parseClientFrame('{"type":"stop","id":"a"}')).toEqual({ ok: true, frame: { type: "stop", id: "a" } });
+    expect(parseClientFrame('{"type":"stop","id":"a","x":1}')).toEqual({ ok: false, id: "a" });
+    expect(parseClientFrame('{"type":"stop"}')).toEqual({ ok: false });
+  });
+
   it("refuses an unknown type but reports its id", () => {
     expect(parseClientFrame(JSON.stringify({ type: "hello", id: "x1" }))).toEqual({ ok: false, id: "x1" });
   });
@@ -71,6 +77,15 @@ describe("parseServerFrame", () => {
       text: "Oi",
       finish: "limit",
     });
+    expect(parseServerFrame('{"type":"activity","id":"a","label":"Consultando…"}')).toEqual({
+      type: "activity",
+      id: "a",
+      label: "Consultando…",
+    });
+    expect(parseServerFrame('{"type":"delta","id":"a","text":" O"}')).toEqual({ type: "delta", id: "a", text: " O" });
+    expect(parseServerFrame('{"type":"reply","id":"a","text":"","finish":"cancelled"}')).toMatchObject({
+      finish: "cancelled",
+    });
     expect(parseServerFrame('{"type":"reply","id":"a","text":"Oi"}')).toMatchObject({ finish: "complete" });
     expect(parseServerFrame('{"type":"error","id":"a","code":"busy","retryAfter":5}')).toEqual({
       type: "error",
@@ -83,7 +98,7 @@ describe("parseServerFrame", () => {
     expect(parseServerFrame('{"type":"reauth"}')).toEqual({ type: "reauth" });
   });
 
-  it.each(["garbage", "null", '{"type":"nope"}', '{"type":"error","code":"weird"}', '{"type":"reply","id":"a"}'])(
+  it.each(["garbage", "null", '{"type":"nope"}', '{"type":"error","code":"weird"}', '{"type":"reply","id":"a"}', '{"type":"delta","id":"a"}'])(
     "returns null for %s",
     (raw) => {
       expect(parseServerFrame(raw)).toBeNull();

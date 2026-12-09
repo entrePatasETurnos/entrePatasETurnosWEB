@@ -9,7 +9,7 @@ function sent(state: ChatState = initialState(), id = "a", text = "Oi"): ChatSta
 
 describe("chatReducer", () => {
   it("starts minimized, connecting and empty (FR-015)", () => {
-    expect(initialState()).toEqual({ messages: [], open: false, unread: 0, connection: "connecting", pendingId: null });
+    expect(initialState()).toEqual({ messages: [], open: false, unread: 0, connection: "connecting", pendingId: null, draft: null });
   });
 
   it("greets only an empty conversation", () => {
@@ -33,6 +33,29 @@ describe("chatReducer", () => {
       { id: "a:reply", author: "nerinho", kind: "text", text: "Olá!", at, replyTo: "a", finish: "complete" },
     ]);
     expect(answered.unread).toBe(0);
+  });
+
+  it("collects the answer while it is written, and clears it when it ends", () => {
+    let state = chatReducer(sent(), { type: "activity", id: "a", label: "Consultando…" });
+    expect(state.draft).toEqual({ text: "", activity: "Consultando…" });
+    state = chatReducer(state, { type: "delta", id: "a", text: "Olá, " });
+    state = chatReducer(state, { type: "delta", id: "a", text: "Ana" });
+    expect(state.draft).toEqual({ text: "Olá, Ana", activity: null });
+    expect(chatReducer(state, { type: "delta", id: "old", text: "x" })).toBe(state);
+    expect(serialize(state)).not.toContain("Olá, Ana");
+
+    expect(chatReducer(state, { type: "reply", id: "a", text: "Olá, Ana", finish: "complete", at }).draft).toBeNull();
+    expect(chatReducer(state, { type: "error", id: "a", code: "timeout" }).draft).toBeNull();
+    expect(chatReducer(state, { type: "typing", id: "a" }).draft).toBeNull();
+  });
+
+  it("keeps a stopped answer, or just the question when nothing was written", () => {
+    const partial = chatReducer(sent(), { type: "reply", id: "a", text: "Era", finish: "cancelled", at });
+    expect(partial.messages[1]).toMatchObject({ text: "Era", finish: "cancelled" });
+
+    const empty = chatReducer(sent(), { type: "reply", id: "a", text: "", finish: "cancelled", at });
+    expect(empty).toMatchObject({ pendingId: null, unread: 0 });
+    expect(empty.messages).toEqual([expect.objectContaining({ id: "a", status: "answered" })]);
   });
 
   it("ignores a reply for an unknown or already answered message", () => {
