@@ -12,12 +12,18 @@ export type ChatState = {
   connection: Connection;
   /** The one ask awaiting a reply (FR-008). */
   pendingId: string | null;
+  /** Its answer so far, while it is being written. Never stored: the `reply` replaces it. */
+  draft: Draft | null;
 };
+
+export type Draft = { text: string; activity: string | null };
 
 export type ChatAction =
   | { type: "greet"; text: string; at: string }
   | { type: "send"; id: string; text: string; at: string }
   | { type: "typing"; id: string }
+  | { type: "activity"; id: string; label: string }
+  | { type: "delta"; id: string; text: string }
   | { type: "reply"; id: string; text: string; finish: Finish; at: string }
   | { type: "error"; id?: string; code: ErrorCode; retryAfter?: number }
   | { type: "retry"; id: string }
@@ -37,6 +43,7 @@ export function initialState(persisted?: Persisted | null): ChatState {
     unread: persisted?.unread ?? 0,
     connection: "connecting",
     pendingId: null,
+    draft: null,
   };
 }
 
@@ -68,18 +75,31 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ],
       };
 
+    // The gateway started (or, after a session renewal, restarted) on the ask.
     case "typing":
-      return state;
+      return state.pendingId === action.id ? { ...state, draft: null } : state;
+
+    case "activity":
+      if (state.pendingId !== action.id) return state;
+      return { ...state, draft: { text: state.draft?.text ?? "", activity: action.label } };
+
+    case "delta":
+      if (state.pendingId !== action.id) return state;
+      return { ...state, draft: { text: (state.draft?.text ?? "") + action.text, activity: null } };
 
     case "reply": {
       const asked = state.messages.find((m) => m.id === action.id && m.author === "person");
       if (!asked || asked.status === "answered") return state;
+      const current = state.pendingId === action.id;
+      const messages = updateMessage(state.messages, action.id, (m) => ({ ...m, status: "answered", failure: undefined }));
+      const settled = { ...state, pendingId: current ? null : state.pendingId, draft: current ? null : state.draft };
+      // Stopped before the first word: there is nothing to show.
+      if (!action.text) return { ...settled, messages };
       return {
-        ...state,
-        pendingId: state.pendingId === action.id ? null : state.pendingId,
+        ...settled,
         unread: state.open ? state.unread : state.unread + 1,
         messages: [
-          ...updateMessage(state.messages, action.id, (m) => ({ ...m, status: "answered", failure: undefined })),
+          ...messages,
           {
             id: `${action.id}:reply`,
             author: "nerinho",
@@ -98,12 +118,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       if (!id) return state;
       const asked = state.messages.find((m) => m.id === id && m.author === "person");
       if (!asked || asked.status === "answered") {
-        return state.pendingId === id ? { ...state, pendingId: null } : state;
+        return state.pendingId === id ? { ...state, pendingId: null, draft: null } : state;
       }
       const failure = action.retryAfter !== undefined ? { code: action.code, retryAfter: action.retryAfter } : { code: action.code };
       return {
         ...state,
         pendingId: state.pendingId === id ? null : state.pendingId,
+        draft: state.pendingId === id ? null : state.draft,
         messages: updateMessage(state.messages, id, (m) => ({ ...m, status: "failed", failure })),
       };
     }
@@ -115,6 +136,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         pendingId: action.id,
+        draft: null,
         messages: updateMessage(state.messages, action.id, (m) => ({ ...m, status: "pending", failure: undefined })),
       };
     }
@@ -133,7 +155,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   }
 }
 
-export function serialize(state: ChatState): string {
+export function serialize(state: Persisted): string {
   const persisted: Persisted = {
     messages: state.messages.slice(-STORED_MESSAGES_MAX),
     open: state.open,

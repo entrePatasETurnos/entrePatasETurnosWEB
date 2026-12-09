@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { nextDelay, shouldGiveUp } from "@/lib/chat/backoff";
-import { CLOSE, parseServerFrame, type AskFrame, type ServerFrame } from "@/lib/chat/protocol";
+import { CLOSE, parseServerFrame, type ClientFrame, type ServerFrame } from "@/lib/chat/protocol";
 import type { Connection } from "@/lib/chat/state";
 
 /**
@@ -139,7 +139,7 @@ export function useChatSocket(handlers: Handlers) {
     connect();
   }, [connect, status]);
 
-  const send = useCallback((frame: AskFrame): boolean => {
+  const send = useCallback((frame: ClientFrame): boolean => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
     ws.send(JSON.stringify(frame));
