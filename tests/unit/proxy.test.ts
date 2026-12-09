@@ -131,3 +131,23 @@ describe("the registration page (spec 009)", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("Nerinho's session check (spec 012)", () => {
+  const stale = { [COOKIE.refresh]: "old-refresh", [COOKIE.session]: "7" };
+
+  it("renews an expired access cookie and lets the request reach the handler", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, session)));
+
+    const response = await proxy(request("/api/chat/session", stale));
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.cookies.get(COOKIE.access)?.value).toBe("new-access");
+  });
+
+  it("never redirects it to the sign-in page: the handler answers 401 itself", async () => {
+    expect((await proxy(request("/api/chat/session"))).headers.get("location")).toBeNull();
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(401, { error: "invalid_refresh_token" })));
+    expect((await proxy(request("/api/chat/session", stale))).headers.get("location")).toBeNull();
+  });
+});

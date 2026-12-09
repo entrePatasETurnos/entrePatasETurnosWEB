@@ -151,3 +151,8 @@ textarea {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Room for Nerinho's chat badge, so it never hides the last control of a page (spec 012). */
+body:has([data-nerinho-chat]) {
+  padding-bottom: 88px;
+}

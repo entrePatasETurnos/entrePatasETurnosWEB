@@ -74,5 +74,7 @@ function toLogin(request: NextRequest, from: string) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/app/:path*", "/painel", "/entrar", "/cadastro"],
+  // /api/chat/session: Nerinho's chat asks it after its socket closes, so the session is renewed
+  // here like on any page (spec 012). It is not private: the handler answers 401 itself.
+  matcher: ["/admin/:path*", "/app/:path*", "/painel", "/entrar", "/cadastro", "/api/chat/session"],
 };

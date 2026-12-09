@@ -34,4 +34,8 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
+# The default process is the site. The same image has a second entry point, Nerinho's chat gateway
+# (spec 012): the deployment runs it as its own container with `command: ["node", "chat-gateway.mjs"]`
+# and its own variables (specs/012-nerinho-chat-assistant/contracts/chat-ws.md). Its health is
+# GET /healthz on CHAT_PORT; the HEALTHCHECK above is the site's only.
 CMD ["node", "server.js"]
