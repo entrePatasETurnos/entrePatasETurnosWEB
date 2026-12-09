@@ -46,3 +46,6 @@ next-env.d.ts
 # CI
 /reports
 /site-standalone.tar.gz
+
+# chat gateway bundle (feature 012)
+/dist/

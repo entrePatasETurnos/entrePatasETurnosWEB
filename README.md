@@ -19,12 +19,31 @@ Built with **Next.js 16** (App Router, Cache Components), **React 19** and **Typ
 | `/admin/usuarios` | administrators | Every account, filterable by profile and status; each row edits the name and the profile (Cliente / Administrador) in place, saved in one `PATCH /v1/users/{id}`. Uses API `GET /v1/users` and `PATCH /v1/users/{id}` (API specs 035/036, see `specs/011-admin-user-list-edit/contracts/api-users.md`); `/admin/usuarios/{id}` redirects to the list |
 | `/app` | tutors | The tutor's own bookings and their status |
 | `/api/auth/google` | the login page | Exchanges a Google ID token for an API session |
+| `/api/chat/session` | Nerinho's chat | `POST`: 204 while the session is good (renewing it through the proxy), 401 when it is over |
+| `/chat/ws` | signed in | Nerinho's WebSocket, served by the **chat gateway** (see below), not by Next.js |
+
+### Nerinho, the chat assistant (spec 012)
+
+Every page of `/app` and `/admin` has a chat with **Nerinho**, a dog officer, in the bottom-right
+corner. It can be minimized and opened, keeps the conversation while you move between pages and
+reloads (per tab, until you sign out), and never appears to signed-out visitors. The answers come
+from [`entrePatasETurnosAgent`](https://github.com/entrePatasETurnos/entrePatasETurnosAgent)
+(`POST /api/chat`), asked as the signed-in person.
+
+Next.js cannot hold WebSockets open, so the socket lives in a small separate process,
+`src/chat-gateway/`, bundled into `chat-gateway.mjs` and shipped in the same image. It accepts only
+this site's origin with a session the API accepts, relays each message to the agent, and never
+shows the token to the browser. Contracts and the deployment changes it needs are in
+`specs/012-nerinho-chat-assistant/contracts/`.
 
 ## Running it locally
 
 1. Start the API (in the API repo): `./db.sh && ./mvnw quarkus:dev`. It listens on `http://localhost:8080`.
-2. Here: `cp .env.example .env.local` and fill in both variables (see the comments in the file).
+2. Here: `cp .env.example .env.local` and fill in the variables (see the comments in the file).
 3. `npm install`, then `npm run dev`, and open <http://localhost:3000>.
+4. For Nerinho's chat: start the agent (in the agent repo: `make run`, on `http://localhost:8000`),
+   then run `npm run dev:chat` in a second terminal. Without it the site works; the chat says it lost
+   contact with the central.
 
 **One-time Google setup:** in Google Cloud Console, open the OAuth client whose id the API uses and add
 `http://localhost:3000` (and later the production site's address) to **Authorized JavaScript origins**.
@@ -37,6 +56,7 @@ To make yourself an administrator, use the API's admin bootstrap or role-change 
 
 ```
 Browser ──► Next.js server (this repo) ──► Quarkus API
+   └─ws─► chat gateway (this repo) ──► entrePatasETurnosAgent (and the API, to check the session)
              • pages render here
              • tokens live in httpOnly cookies
              • src/lib/* is the only code that calls the API
@@ -63,6 +83,8 @@ Browser ──► Next.js server (this repo) ──► Quarkus API
 
 ```bash
 npm run dev     # development server with hot reload
+npm run dev:chat   # Nerinho's chat gateway (second terminal; reads .env.local)
+npm run build:chat # bundle the chat gateway into dist/chat-gateway.mjs
 npm run build   # production build (also type-checks)
 npm run start   # serve the production build
 npm run lint      # ESLint
@@ -78,8 +100,8 @@ has one box per stage:
 1. **Publication gate**: decides whether this run publishes (only pushes and manual runs on
    `main`). On those runs it fails at once if a setting below is missing.
 2. **Checks**: `npm ci`, then lint, type check, and tests.
-3. **Production build**: `npm run build` with `output: "standalone"`, packed into a checksummed
-   `site-standalone.tar.gz`.
+3. **Production build**: `npm run build` with `output: "standalone"` plus `npm run build:chat`
+   (the chat gateway, copied next to `server.js`), packed into a checksummed `site-standalone.tar.gz`.
 4. **Container image**: built once from that archive (`Dockerfile`), then started and asked three
    questions: does `/` answer 200, does `/admin` send a signed-out visitor to `/entrar`, and does it
    run as a non-root user.
