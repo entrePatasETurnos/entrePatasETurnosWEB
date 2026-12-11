@@ -212,6 +212,11 @@ jobs:
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID || 'ci-placeholder.apps.googleusercontent.com' }}
         run: npm run build
 
+      # Nerinho's chat gateway (spec 012): Next.js cannot hold WebSockets, so the chat socket is a
+      # second small process, bundled into one self-contained file that ships next to server.js.
+      - name: Build the chat gateway
+        run: npm run build:chat
+
       # The standalone server does not copy static assets; without them every page renders unstyled
       # and without JavaScript. Then: a server to run, the static files it serves, the traced
       # dependencies it imports -- and no .env file that would bake local secrets into the image.
@@ -228,8 +233,10 @@ jobs:
           mkdir -p "$out/.next"
           cp -R .next/static "$out/.next/static"
           if [ -d public ]; then cp -R public "$out/public"; fi
+          cp dist/chat-gateway.mjs "$out/chat-gateway.mjs"
 
           [ -f "$out/server.js" ]                 || { echo "::error::$out/server.js is missing"; exit 1; }
+          [ -f "$out/chat-gateway.mjs" ]          || { echo "::error::$out/chat-gateway.mjs is missing"; exit 1; }
           [ -n "$(ls -A "$out/.next/static")" ]   || { echo "::error::$out/.next/static is empty"; exit 1; }
           [ -d "$out/node_modules/next" ]         || { echo "::error::$out/node_modules/next is missing"; exit 1; }
           envfiles="$(find "$out" -name '.env*' -not -path '*/node_modules/*')"
@@ -244,6 +251,8 @@ jobs:
           tar -tzf site-standalone.tar.gz > "$RUNNER_TEMP/site-standalone.list"
           grep -qx './server.js' "$RUNNER_TEMP/site-standalone.list" \
             || { echo "::error::site-standalone.tar.gz has no ./server.js at its root"; exit 1; }
+          grep -qx './chat-gateway.mjs' "$RUNNER_TEMP/site-standalone.list" \
+            || { echo "::error::site-standalone.tar.gz has no ./chat-gateway.mjs at its root"; exit 1; }
 
           ls -lh site-standalone.tar.gz
           {

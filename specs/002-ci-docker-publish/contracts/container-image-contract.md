@@ -23,6 +23,23 @@ This contract describes what the deployment can rely on when it runs `${DOCKERHU
 `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is **already embedded** in the image at build time. Setting it at
 runtime has no effect. Changing it requires a new build.
 
+## I2b. Second entry point: chat gateway (feature 012)
+
+The same image also contains `chat-gateway.mjs`, Nerinho's WebSocket gateway, a self-contained
+bundle (it needs nothing from `node_modules`). The deployment runs it as a separate container:
+
+| Property | Value |
+|----------|-------|
+| Process | `node chat-gateway.mjs` |
+| User | `node` (non-root) |
+| Port | `CHAT_PORT` (default 3001) |
+| Health | `GET /healthz` returns 200 |
+| Required variables | `API_BASE_URL`, `AGENT_CHAT_URL`, `CHAT_ALLOWED_ORIGINS` (the process exits at once without them) |
+| Optional variables | `CHAT_PORT`, `CHAT_HOST` (default `0.0.0.0`) |
+
+Full contract: `specs/012-nerinho-chat-assistant/contracts/chat-ws.md`. The default `CMD` and
+everything in I1–I3 are unchanged.
+
 ## I3. Guarantees
 
 - The image contains no `.env*` files, no source tree, and no development dependencies.

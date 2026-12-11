@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml"
+    "test": "vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml",
+    "dev:chat": "tsx watch --env-file=.env.local src/chat-gateway/main.ts",
+    "build:chat": "esbuild src/chat-gateway/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/chat-gateway.mjs \"--banner:js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);\""
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.0",
@@ -19,15 +21,19 @@
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

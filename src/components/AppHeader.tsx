@@ -22,7 +22,8 @@ export function AppHeader({ area }: { area: string }) {
           <Suspense fallback={null}>
             <Greeting />
           </Suspense>
-          <form action={signOut}>
+          {/* data-signout: Nerinho's chat clears its conversation when this is submitted. */}
+          <form action={signOut} data-signout="">
             <button type="submit" className={styles.logout}>
               <LogOutIcon size={16} />
               Sair
