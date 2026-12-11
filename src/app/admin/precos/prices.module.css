@@ -1,0 +1,579 @@
+/*
+ * Administrator price editor (spec 013, contracts/ui-admin-prices.md "Look"). Page layout comes from
+ * ../admin.module.css; colours and radii from the brand tokens in globals.css.
+ */
+
+/* ---------- Intro link ---------- */
+.publicLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--teal-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--teal-50);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--teal-700);
+  color: var(--cream-50);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-100);
+  color: var(--copper-800);
+  font-size: 12px;
+}
+
+.tab[aria-selected="true"] .count {
+  background: var(--teal-900);
+  color: var(--cream-50);
+}
+
+.tab:focus-visible,
+.button:focus-visible,
+.buttonSecondary:focus-visible,
+.editLink:focus-visible,
+.cell:focus-visible,
+.kindOption input:focus-visible + span {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: grid;
+  gap: 20px;
+}
+
+.panel:focus-visible {
+  outline: none;
+}
+
+/* ---------- Service cards ---------- */
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-xs);
+}
+
+.withdrawn {
+  border: 1px dashed var(--copper-600);
+  background: var(--cream-50);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cardHead h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.chip,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.chip {
+  background: var(--teal-50);
+  color: var(--teal-700);
+}
+
+.badge {
+  background: var(--copper-100);
+  color: var(--copper-800);
+}
+
+.description {
+  margin-top: -6px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.withdrawnNote {
+  color: var(--copper-800);
+  font-size: 13px;
+}
+
+/* ---------- Price rows ---------- */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--ink-100);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.rowView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.label {
+  color: var(--text-body);
+  font-weight: 700;
+}
+
+.value {
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.editLink {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--teal-300);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--teal-700);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.editLink:hover {
+  background: var(--teal-50);
+}
+
+/* ---------- Size × coat grid ---------- */
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+  margin: -6px;
+  width: calc(100% + 12px);
+}
+
+.grid th {
+  padding: 6px 8px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.grid thead th {
+  color: var(--teal-700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+
+.grid tbody th {
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.grid td {
+  padding: 0;
+}
+
+.cell {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--cream-200);
+  border-radius: var(--radius-md);
+  background: var(--cream-50);
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cell:hover {
+  border-color: var(--teal-300);
+  background: var(--teal-50);
+}
+
+.cell[aria-expanded="true"] {
+  border-color: var(--teal-700);
+  background: var(--teal-50);
+  box-shadow: inset 0 0 0 1px var(--teal-700);
+}
+
+.cellLabel {
+  display: none;
+}
+
+/* ---------- Editor ---------- */
+.editor {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--teal-700);
+  border-radius: var(--radius-md);
+  background: var(--teal-50);
+}
+
+.editorTitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-heading);
+}
+
+.kindOption {
+  position: relative;
+}
+
+.kindOption input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.kindOption span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--teal-300);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--teal-700);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.kindOption input:checked + span {
+  border-color: var(--teal-700);
+  background: var(--teal-700);
+  color: var(--cream-50);
+}
+
+.amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
+.field label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-heading);
+}
+
+.money {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-md);
+  background: var(--white);
+}
+
+.money:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-color: var(--teal-500);
+}
+
+.money[data-invalid="true"] {
+  border-color: var(--copper-600);
+}
+
+.money span {
+  padding-left: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.money input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px 10px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-900);
+  font: inherit;
+  font-size: 16px;
+}
+
+.money input:focus {
+  outline: none;
+}
+
+.fieldError,
+.formError {
+  color: var(--copper-800);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hint,
+.preview {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.preview strong {
+  color: var(--copper-800);
+  font-family: var(--font-display);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.button,
+.buttonSecondary {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.button {
+  border: 0;
+  background: var(--teal-700);
+  color: var(--cream-50);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--teal-600);
+}
+
+.buttonSecondary {
+  border: 1px solid var(--ink-200);
+  background: var(--white);
+  color: var(--ink-900);
+}
+
+.button:disabled,
+.buttonSecondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.discard {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-md);
+  background: var(--white);
+}
+
+/* ---------- Messages and states ---------- */
+.status {
+  color: var(--ok-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.status:empty {
+  display: none;
+}
+
+.message {
+  padding: 18px 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+}
+
+.alert {
+  border-color: var(--copper-600);
+}
+
+.skeleton {
+  display: grid;
+  gap: 16px;
+}
+
+.skeleton span {
+  display: block;
+  height: 140px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--cream-200), var(--cream-50), var(--cream-200));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton span:first-child {
+  width: 360px;
+  max-width: 100%;
+  height: 56px;
+  border-radius: var(--radius-pill);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
+
+  .rowView {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rowView .editLink {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* The grid becomes one block per size, each cell saying its coat. */
+  .grid,
+  .grid tbody,
+  .grid tr,
+  .grid td,
+  .grid tbody th {
+    display: block;
+    width: 100%;
+  }
+
+  .grid {
+    margin: 0;
+  }
+
+  .grid thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .grid tr {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .grid tbody th {
+    padding: 0;
+  }
+
+  .cell {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .cellLabel {
+    display: inline;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-weight: 400;
+  }
+
+  .field {
+    max-width: none;
+  }
+}

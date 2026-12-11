@@ -23,7 +23,15 @@ export type Value =
   | { kind: "on_request" };
 
 export type Price = { id: number; size: Size | null; coat: Coat | null; unit: Unit | null; value: Value };
-export type Service = { id: number; code: string; name: string; description: string | null; prices: Price[] };
+export type Service = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  /** False only on the administrator's list for a withdrawn service (spec 013); the public list omits them. */
+  offered: boolean;
+  prices: Price[];
+};
 export type Category = { category: CategoryCode; name: string; services: Service[] };
 export type PriceList = { categories: Category[] };
 
@@ -89,7 +97,7 @@ function oneOf<T extends string>(options: readonly T[], value: unknown): T | nul
   return typeof value === "string" && (options as readonly string[]).includes(value) ? (value as T) : null;
 }
 
-function parseValue(raw: unknown): Value | null {
+export function parseValue(raw: unknown): Value | null {
   if (!isRecord(raw)) return null;
   switch (raw.kind) {
     case "fixed":
@@ -105,7 +113,7 @@ function parseValue(raw: unknown): Value | null {
   }
 }
 
-function parsePrice(raw: unknown): Price | null {
+export function parsePrice(raw: unknown): Price | null {
   if (!isRecord(raw)) return null;
   const value = parseValue(raw.value);
   if (!value) return null;
@@ -127,6 +135,7 @@ function parseService(raw: unknown): Service | null {
     code: typeof raw.code === "string" ? raw.code : "",
     name: raw.name,
     description: typeof raw.description === "string" && raw.description.trim() ? raw.description : null,
+    offered: raw.offered !== false,
     prices,
   };
 }

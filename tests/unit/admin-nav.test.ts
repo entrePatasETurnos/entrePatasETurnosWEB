@@ -19,3 +19,19 @@ describe("AdminNav", () => {
     expect(usersLink("usuarios")).toContain('aria-current="page"');
   });
 });
+
+describe("AdminNav: prices (spec 013)", () => {
+  function pricesLink(current: Parameters<typeof AdminNav>[0]["current"]) {
+    const html = renderToStaticMarkup(createElement(AdminNav, { current }));
+    return html.match(/<a[^>]*href="\/admin\/precos"[^>]*>[^<]*<\/a>/)?.[0];
+  }
+
+  it("offers Preços on every admin page", () => {
+    expect(pricesLink("inicio")).toContain(">Preços</a>");
+    expect(pricesLink("usuarios")).not.toContain("aria-current");
+  });
+
+  it("marks Preços as the current section on the price editor", () => {
+    expect(pricesLink("precos")).toContain('aria-current="page"');
+  });
+});

@@ -5,6 +5,7 @@ const LINKS = [
   { key: "inicio", href: "/admin", label: "Pendências" },
   { key: "hospedagens", href: "/admin/hospedagens", label: "Hospedagens" },
   { key: "usuarios", href: "/admin/usuarios", label: "Usuários" },
+  { key: "precos", href: "/admin/precos", label: "Preços" },
 ] as const;
 
 /** The administrator's sections. `current` marks the page being shown (for screen readers too). */
