@@ -43,15 +43,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid var(--cream-50);
+  border-radius: var(--radius-pill);
+  /* A solid pill: readable whether it sits on the green corner or on the cream page. */
+  background: var(--teal-900);
   color: var(--cream-50);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
+  box-shadow: var(--shadow-xs);
 }
 
 .home:hover {
-  color: var(--copper-300);
+  background: var(--teal-700);
+  color: var(--white);
 }
 
 .brand {
@@ -698,8 +705,7 @@
   color: var(--copper-300);
 }
 
-.band :focus-visible,
-.home:focus-visible {
+.band :focus-visible {
   outline-color: var(--copper-300);
 }
 
@@ -727,7 +733,6 @@
     position: static;
     display: inline-flex;
     margin-bottom: 12px;
-    color: var(--teal-900);
   }
 
   .title {
@@ -803,8 +808,8 @@
   }
 }
 
-@media (max-width: 640px) {
-  .home:focus-visible {
-    outline-color: var(--focus-ring);
-  }
+/* Copper ring: visible against the cream page and the green corner alike. */
+.home:focus-visible {
+  outline: 3px solid var(--copper-600);
+  outline-offset: 2px;
 }
