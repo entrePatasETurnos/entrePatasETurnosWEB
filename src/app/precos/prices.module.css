@@ -1,0 +1,810 @@
+/*
+ * Price pages (spec 012), after the four flyers: cream paper with faint paws, dark green blocks,
+ * copper subheadings, condensed-looking uppercase titles. Brand tokens only (globals.css).
+ */
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  background-color: var(--cream-100);
+  /* Faint paws, as on the flyers. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 24 24'%3E%3Cg fill='%23a6552f' fill-opacity='0.07' transform='translate(2 2) scale(0.45)'%3E%3Ccircle cx='6' cy='9' r='2.2'/%3E%3Ccircle cx='10' cy='5.5' r='2.2'/%3E%3Ccircle cx='14' cy='5.5' r='2.2'/%3E%3Ccircle cx='18' cy='9' r='2.2'/%3E%3Cpath d='M12 11c-3 0-6 3.6-6 6.2 0 1.8 1.4 2.8 3 2.8 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-1 3-2.8 0-2.6-3-6.2-6-6.2z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Dark green blob in the top-left corner. */
+.page::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  left: -140px;
+  width: 360px;
+  height: 300px;
+  border-radius: 0 0 60% 40% / 0 0 70% 50%;
+  background: var(--teal-900);
+  pointer-events: none;
+}
+
+/* ---------- Header ---------- */
+
+.header {
+  position: relative;
+  padding-block: 28px 12px;
+  text-align: center;
+}
+
+.home {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.home:hover {
+  color: var(--copper-300);
+}
+
+.brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal-900);
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 4px solid var(--teal-900);
+  border-radius: 50%;
+  background: var(--cream-50);
+  color: var(--copper-600);
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin-top: 4px;
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Group tabs ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.tab {
+  display: inline-block;
+  padding: 8px 18px;
+  border: 2px solid var(--teal-900);
+  border-radius: var(--radius-pill);
+  color: var(--teal-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.tab:hover {
+  background: var(--teal-50);
+  color: var(--teal-900);
+}
+
+.tab[aria-current="page"] {
+  background: var(--teal-900);
+  color: var(--cream-50);
+}
+
+/* ---------- Main ---------- */
+
+.main {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  padding-block: 16px 48px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 8px;
+  font-size: clamp(28px, 6vw, 48px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.titleNote {
+  color: var(--copper-700);
+  font-size: 0.55em;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--teal-900);
+  color: var(--cream-50);
+}
+
+.badgeSmall {
+  width: 40px;
+  height: 40px;
+}
+
+.lead {
+  display: flex;
+  gap: 12px;
+  max-width: 720px;
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.lead svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--copper-700);
+}
+
+.lead strong {
+  color: var(--copper-800);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  color: var(--copper-700);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--copper-700);
+  opacity: 0.6;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 800;
+}
+
+.unit {
+  color: var(--copper-700);
+  font-family: var(--font-display);
+  font-size: 0.6em;
+  font-weight: 700;
+}
+
+.description {
+  margin: -8px 0 12px;
+  color: var(--text-muted);
+}
+
+.subTitle {
+  color: var(--copper-700);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ---------- Size × coat grid ---------- */
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+.table th,
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--cream-200);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  border-bottom: none;
+  background: var(--teal-900);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.table tbody th {
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.amount {
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.amountUnit {
+  margin-left: 2px;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.rowName {
+  font-size: 18px;
+}
+
+.rowDescription {
+  color: var(--text-body);
+  font-size: 15px;
+}
+
+/* ---------- Size strip ---------- */
+
+.strip {
+  overflow: hidden;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+.stripTitle {
+  padding: 6px 16px;
+  background: var(--teal-900);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.stripList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 0;
+}
+
+.stripItem {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border-left: 1px solid var(--cream-200);
+}
+
+.stripItem:first-child {
+  border-left: none;
+}
+
+.stripItem svg {
+  flex: none;
+  color: var(--copper-700);
+}
+
+.stripItem dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal-900);
+  font-weight: 700;
+}
+
+.stripItem dd {
+  margin: 0;
+  font-size: 20px;
+}
+
+/* Plain list form, inside the tosa box. */
+.lines {
+  margin: 8px 0 0;
+}
+
+.lines div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.lines dt::after {
+  content: ":";
+}
+
+.lines dd {
+  margin: 0;
+}
+
+/* ---------- Tosa box, extras, callout, generic ---------- */
+
+.box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+  padding: 16px 24px;
+  border: 2px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+.box > section + section {
+  padding-left: 16px;
+  border-left: 1px solid var(--copper-300);
+}
+
+.extras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extras li {
+  padding: 4px 0;
+}
+
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+.callout > svg {
+  flex: none;
+  color: var(--copper-700);
+}
+
+.calloutText {
+  flex: 1;
+  min-width: 200px;
+}
+
+.calloutText h2 {
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.calloutAmount {
+  color: var(--copper-800);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.generic {
+  margin-top: 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+/* ---------- Fixed flyer copy ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.note {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: right;
+}
+
+.highlight {
+  padding: 24px;
+  border-radius: var(--radius-xl);
+  background: var(--teal-900);
+  color: var(--cream-50);
+}
+
+.highlight h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--cream-50);
+  font-size: 22px;
+}
+
+.highlight svg {
+  flex: none;
+  color: var(--copper-300);
+}
+
+.highlight strong {
+  color: var(--white);
+}
+
+.promises {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promises li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plain h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.plain ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Index ---------- */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+  color: var(--text-body);
+  text-decoration: none;
+}
+
+.card:hover {
+  border-color: var(--teal-700);
+  box-shadow: var(--shadow-md);
+  color: var(--text-body);
+}
+
+.card h2 {
+  font-size: 24px;
+}
+
+.cardCta {
+  margin-top: auto;
+  color: var(--copper-700);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* ---------- States ---------- */
+
+.skeleton {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.skeleton span {
+  display: block;
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--cream-200), var(--cream-50), var(--cream-200));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton span:first-child {
+  height: 180px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.message {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--copper-300);
+  border-radius: var(--radius-lg);
+  background: var(--cream-50);
+}
+
+.alert {
+  border-color: var(--copper-600);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-900);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--teal-700);
+  color: var(--cream-50);
+}
+
+.buttonOutline {
+  background: transparent;
+  border: 2px solid var(--teal-900);
+  color: var(--teal-900);
+}
+
+.buttonOutline:hover {
+  background: var(--teal-50);
+  color: var(--teal-900);
+}
+
+/* ---------- Closing band ---------- */
+
+.band {
+  position: relative;
+  padding-block: 28px;
+  border-radius: 40px 40px 0 0;
+  background: var(--teal-900);
+  color: var(--cream-50);
+}
+
+.bandInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+}
+
+.motto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.motto svg {
+  flex: none;
+  color: var(--copper-300);
+}
+
+.motto strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.motto em {
+  color: var(--copper-300);
+  font-size: 18px;
+}
+
+.contacts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contacts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cream-50);
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.contacts a:hover {
+  color: var(--copper-300);
+}
+
+.band :focus-visible,
+.home:focus-visible {
+  outline-color: var(--copper-300);
+}
+
+.address {
+  max-width: 340px;
+  font-size: 14px;
+  font-style: normal;
+}
+
+.address strong {
+  display: block;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+
+/* ---------- Narrow screens: tables become cards ---------- */
+
+@media (max-width: 640px) {
+  .page::before {
+    width: 220px;
+    height: 160px;
+  }
+
+  .home {
+    position: static;
+    display: inline-flex;
+    margin-bottom: 12px;
+    color: var(--teal-900);
+  }
+
+  .title {
+    gap: 12px;
+  }
+
+  .badge {
+    width: 44px;
+    height: 44px;
+  }
+
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .stack,
+  .stack tbody,
+  .stack tr,
+  .stack th,
+  .stack td {
+    display: block;
+  }
+
+  .stack tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--cream-200);
+  }
+
+  .stack tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .stack th,
+  .stack td {
+    padding: 2px 0;
+    border: none;
+  }
+
+  /* In the size × coat grid each cell says its coat. */
+  .stack td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stack td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+  }
+
+  .stripItem {
+    border-left: none;
+    border-top: 1px solid var(--cream-200);
+  }
+
+  .stripItem:first-child {
+    border-top: none;
+  }
+
+  .box > section + section {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: none;
+    border-top: 1px solid var(--copper-300);
+  }
+
+  .note {
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .home:focus-visible {
+    outline-color: var(--focus-ring);
+  }
+}

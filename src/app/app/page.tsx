@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
-import { CapIcon, ChatIcon, HomeIcon, ScissorsIcon } from "@/components/icons";
+import { CapIcon, ChatIcon, HomeIcon, PawIcon, ScissorsIcon } from "@/components/icons";
 import { requireRole } from "@/lib/auth";
 import { listMyBookings, type Booking } from "@/lib/bookings";
 import { formatDateTime, joinNames, nightsBetween, plural } from "@/lib/format";
@@ -69,6 +70,13 @@ export default function TutorPage() {
               <span>Tire dúvidas sobre o seu cão</span>
             </span>
           </a>
+          <Link href="/precos" className={styles.chat}>
+            <PawIcon size={22} />
+            <span>
+              <strong>Preços</strong>
+              <span>Veja os valores de cada serviço</span>
+            </span>
+          </Link>
         </aside>
       </main>
     </>

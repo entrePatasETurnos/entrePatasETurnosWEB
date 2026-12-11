@@ -64,6 +64,7 @@ export default function LandingPage() {
           </Link>
           <div className={styles.navLinks}>
             <a href="#servicos">Serviços</a>
+            <Link href="/precos">Preços</Link>
             <a href="#como-funciona">Como funciona</a>
             <a href="#contato">Contato</a>
             <Link href="/entrar" className={styles.navCta}>
@@ -137,6 +138,11 @@ export default function LandingPage() {
               </article>
             ))}
           </div>
+          <p className={styles.pricesLink}>
+            <Link href="/precos">
+              Ver preços <ArrowRightIcon size={18} />
+            </Link>
+          </p>
         </section>
 
         <section id="como-funciona" className={`container ${styles.section}`}>

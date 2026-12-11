@@ -446,3 +446,17 @@
 .footerLinks a {
   color: var(--cream-50);
 }
+
+/* Spec 012: link from the services to the price pages. */
+.pricesLink {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.pricesLink a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+}

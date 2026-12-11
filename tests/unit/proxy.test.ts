@@ -5,7 +5,7 @@
  */
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 import { COOKIE } from "@/lib/session";
 
 const SITE = "http://site.test";
@@ -128,6 +128,32 @@ describe("the registration page (spec 009)", () => {
 
   it("shows the page to a signed-out visitor", async () => {
     const response = await proxy(request("/cadastro"));
+    expect(response.headers.get("location")).toBeNull();
+  });
+});
+
+describe("the price pages (spec 012)", () => {
+  /** "/admin/:path*" → /^\/admin(?:\/.*)?$/, the only pattern form the matcher uses. */
+  function matches(pattern: string, path: string) {
+    const source = pattern.replace(/\/:path\*$/, "(?:/.*)?");
+    return new RegExp(`^${source}$`).test(path);
+  }
+
+  it("are not behind the proxy: no session is needed or renewed to read prices", () => {
+    for (const path of ["/precos", "/precos/creche", "/precos/banho-e-tosa", "/precos/hotel"]) {
+      expect(config.matcher.some((pattern) => matches(pattern, path))).toBe(false);
+    }
+  });
+
+  it("keeps the protected areas behind the proxy", () => {
+    for (const path of ["/admin", "/admin/usuarios", "/app", "/painel"]) {
+      expect(config.matcher.some((pattern) => matches(pattern, path))).toBe(true);
+    }
+  });
+
+  it("would not redirect a visitor with an expired session even if it ran", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(401, { error: "invalid_refresh_token" })));
+    const response = await proxy(request("/precos/hotel", { [COOKIE.refresh]: "old-refresh", [COOKIE.session]: "7" }));
     expect(response.headers.get("location")).toBeNull();
   });
 });
