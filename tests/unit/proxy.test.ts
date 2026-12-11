@@ -155,6 +155,9 @@ describe("the price pages (spec 012)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(401, { error: "invalid_refresh_token" })));
     const response = await proxy(request("/precos/hotel", { [COOKIE.refresh]: "old-refresh", [COOKIE.session]: "7" }));
     expect(response.headers.get("location")).toBeNull();
+  });
+});
+
 describe("Nerinho's session check (spec 012)", () => {
   const stale = { [COOKIE.refresh]: "old-refresh", [COOKIE.session]: "7" };
 
