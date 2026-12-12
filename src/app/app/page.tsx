@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
+import { DayExampleCard } from "@/components/DayExampleCard";
+import cardStyles from "@/components/cards.module.css";
 import { CapIcon, ChatIcon, HomeIcon, PawIcon, ScissorsIcon } from "@/components/icons";
 import { requireRole } from "@/lib/auth";
 import { listMyBookings, type Booking } from "@/lib/bookings";
@@ -54,6 +56,17 @@ export default function TutorPage() {
             O agendamento online está chegando. Por enquanto, combine com a gente pelo{" "}
             <a href={WHATSAPP}>WhatsApp</a> e acompanhe as suas reservas aqui.
           </p>
+          <section className={styles.example} aria-labelledby="acompanhamento">
+            <div className={styles.intro}>
+              <span className="eyebrow">Acompanhamento</span>
+              <div className={styles.exampleHead}>
+                <h2 id="acompanhamento">Assim você acompanha o dia do seu cão</h2>
+                <span className={`${styles.badge} ${styles.pending}`}>Exemplo</span>
+              </div>
+              <p className={styles.muted}>Um exemplo do que você verá durante a hospedagem do seu cão.</p>
+            </div>
+            <DayExampleCard className={cardStyles.dayCardFlat} />
+          </section>
         </div>
 
         <aside className={styles.aside}>
