@@ -7,6 +7,7 @@ import {
   PawIcon,
   ScissorsIcon,
 } from "@/components/icons";
+import { HealthTipCard } from "@/components/HealthTipCard";
 import styles from "./landing.module.css";
 
 const WHATSAPP = "https://wa.me/5561998817120";
@@ -37,14 +38,6 @@ const steps = [
   { title: "Escolha serviço e horário", text: "Hotel, banho ou adestramento, no dia que for melhor para você." },
   { title: "Receba a confirmação", text: "Nossa equipe revisa o pedido e confirma pelo app." },
   { title: "Acompanhe e pague", text: "Veja o dia a dia do seu cão, converse com a equipe e pague online." },
-];
-
-// An illustration of the daily log in the app, not real data.
-const dayExample = [
-  { time: "07:30", text: "Chegou animado e tomou café da manhã" },
-  { time: "09:30", text: "Passeio e brincadeiras no pátio" },
-  { time: "13:00", text: "Soneca depois do almoço" },
-  { time: "20:00", text: "Remédio da alergia tomado" },
 ];
 
 /** The public home page. Fully static: it is prerendered at build time and served instantly. */
@@ -95,29 +88,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <figure className={styles.dayCard} aria-label="Exemplo do acompanhamento diário no app">
-              <div className={styles.dayHead}>
-                <span className={styles.dayAvatar} aria-hidden="true">
-                  T
-                </span>
-                <span className={styles.dayWho}>
-                  <strong>O dia do Thor</strong>
-                  <span>Hospedagem · Hoje</span>
-                </span>
-                <span className={styles.liveBadge}>Ao vivo</span>
-              </div>
-              <ol className={styles.dayList}>
-                {dayExample.map((item) => (
-                  <li key={item.time}>
-                    <time>{item.time}</time>
-                    <span>{item.text}</span>
-                  </li>
-                ))}
-              </ol>
-              <figcaption className={styles.dayNote}>
-                <ChatIcon size={18} /> Equipe: “Ele está ótimo, mandamos fotos!”
-              </figcaption>
-            </figure>
+            <HealthTipCard />
           </div>
         </section>
 

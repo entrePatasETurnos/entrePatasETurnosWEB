@@ -84,6 +84,27 @@
   font-weight: 700;
 }
 
+/* "Acompanhamento": the daily log example (not the tutor's own data) */
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.exampleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.exampleHead h2 {
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--teal-900);
+}
+
 .aside {
   flex: 1 1 340px;
   min-width: 0;
